@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patel Manzil 3D tour</title>
+<meta name="claude:search" content="An interactive 3D model of a two-storey house on a 30 by 40 ft plot with four 2 BHK portions, a central stair tower and a roof terrace. Orbit the whole building, cut away floors to see the plans, walk through every room in first person, or follow a guided tour with room sizes. A browser-based architectural walkthrough, like a virtual property tour or dollhouse view.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dfe7ec,#0f1215);--panel:light-dark(rgba(255,255,255,.93),rgba(22,25,29,.92));--ink:light-dark(#1b1f23,#eef0f2);--mute:light-dark(#59626b,#a3abb3);--line:light-dark(rgba(20,24,28,.12),rgba(255,255,255,.12));--soft:light-dark(#eef1f3,#262b31);--acc:#b4692f;--accd:light-dark(#8f4f1f,#e39a5c);--frame:#4a4f55}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button,select{font:inherit;color:inherit}
+#view{position:fixed;inset:0;touch-action:none}
+#view canvas{display:block;width:100%;height:100%;cursor:grab}
+#view canvas:active{cursor:grabbing}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.14);backdrop-filter:blur(8px)}
+#top{position:fixed;top:12px;left:12px;right:12px;display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;pointer-events:none}
+#top>*{pointer-events:auto}
+.brand{padding:10px 16px}
+.brand h1{margin:0;font-size:clamp(20px,2.6vw,30px);line-height:1.05;font-weight:800;letter-spacing:-.01em}
+.brand p{margin:3px 0 0;color:var(--mute);font-size:13px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.seg{display:flex;padding:4px;gap:2px}
+.seg button,.chip{min-height:44px;padding:0 16px;border:0;border-radius:10px;background:transparent;font-weight:700;cursor:pointer}
+.seg button.on{background:var(--frame);color:#fff}
+.seg button:not(.on):hover{background:var(--soft)}
+.chip{background:var(--panel);border:1px solid var(--line);box-shadow:0 8px 30px rgba(0,0,0,.14)}
+.chip.on{background:#1d2a44;color:#ffd9a0}
+button:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#side{position:fixed;left:12px;top:var(--hdr,96px);width:230px;padding:12px}
+#side h2{margin:0 0 8px;font-size:13px;font-weight:700;color:var(--mute)}
+.floors{display:grid;gap:4px}
+.floors button{min-height:44px;text-align:left;padding:0 12px;border:1px solid transparent;border-radius:10px;background:transparent;font-weight:600;cursor:pointer}
+.floors button.on{background:var(--soft);border-color:var(--line);color:var(--accd);font-weight:800}
+.floors button:not(.on):hover{background:var(--soft)}
+#here b{display:block;font-size:19px;line-height:1.15}
+#here span{color:var(--mute);font-size:13px}
+select{width:100%;min-height:44px;margin-top:10px;font-size:16px;border-radius:10px;border:1px solid var(--line);background:var(--soft);padding:0 10px}
+.hint{margin:10px 0 0;color:var(--mute);font-size:13px}
+.hint kbd{font:700 12px Manrope,sans-serif;background:var(--soft);border:1px solid var(--line);border-radius:5px;padding:1px 5px}
+#tourCard{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);width:min(600px,calc(100% - 24px));padding:14px 16px 12px}
+#tourCard .row{display:flex;gap:12px;align-items:center;justify-content:space-between}
+#tName{margin:0;font-size:clamp(19px,2.2vw,24px);line-height:1.1;font-weight:800}
+#tStep{color:var(--mute);font-size:13px;white-space:nowrap}
+#tText{margin:6px 0 10px;font-size:15px;max-width:68ch}
+.ctrl{display:flex;gap:8px;align-items:center}
+.ctrl button{min-height:44px;min-width:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--soft);font-weight:700;cursor:pointer}
+.ctrl button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.prog{flex:1;height:6px;border-radius:3px;background:var(--soft);overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--acc)}
+#mini{position:fixed;right:12px;bottom:14px;width:150px;height:203px;padding:0;cursor:crosshair}
+#joy{position:fixed;left:22px;bottom:26px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.55);touch-action:none;display:none}
+#joy i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 2px 10px rgba(0,0,0,.25)}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;left:0;top:0;transform:translate(-50%,-50%);background:rgba(255,255,255,.9);color:#1b1f23;border-radius:8px;padding:3px 8px;font-size:13px;line-height:1.2;text-align:center;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.lbl b{display:block;font-weight:800}
+.lbl span{color:#5b636b;font-size:12px}
+.lbl.big{background:var(--frame);color:#fff;font-size:14px}
+.lbl.big span{color:#e8d2bd}
+.lbl.go{pointer-events:auto;cursor:pointer;border:2px solid var(--acc);font:inherit;color:#1b1f23}
+.lbl.go:hover,.lbl.go:focus-visible{background:#fff1e4}
+.lbl.go.big{color:#fff}
+.lbl.go.big:hover,.lbl.go.big:focus-visible{background:#5b6168}
+.cta{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);min-height:54px;padding:0 28px;border:0;border-radius:14px;background:var(--acc);color:#fff;font-weight:800;font-size:17px;box-shadow:0 10px 30px rgba(0,0,0,.28);cursor:pointer}
+.cta:hover{background:#9c5925}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chips button{min-height:44px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--soft);font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap}
+.chips button:hover{border-color:var(--acc)}
+#toast{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);padding:12px 18px;width:max-content;max-width:calc(100% - 24px);font-weight:700;text-align:center;pointer-events:none}
+#fade{position:fixed;inset:0;background:#0d0f12;opacity:0;pointer-events:none;transition:opacity .35s}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:9;text-align:center;padding:24px}
+#load h2{margin:0;font-size:clamp(28px,5vw,44px);line-height:1.05;font-weight:800}
+#load p{color:var(--mute);margin:10px 0 0}
+#infoBtn{position:fixed;right:12px;top:var(--hdr,76px)}
+#info{position:fixed;right:12px;top:calc(var(--hdr,76px) + 56px);width:min(380px,calc(100% - 24px));max-height:calc(100% - var(--hdr,76px) - 76px);overflow:auto;padding:16px 18px}
+#info h3{margin:0 0 6px;font-size:18px}
+#info h4{margin:14px 0 6px;font-size:14px}
+#info p,#info li{font-size:14px}
+#info ul{margin:0;padding-left:18px}
+#info dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:14px}
+#info dt{color:var(--mute)}
+#info dd{margin:0;font-weight:700}
+[hidden]{display:none!important}
+@media (max-width:760px){
+ #side{top:auto;bottom:12px;left:12px;right:12px;width:auto;padding:8px}
+ body.m-walk #side{bottom:auto;top:var(--hdr,120px)}
+ body.m-walk #here span{display:inline}
+ .floors{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .floors button{text-align:center;padding:0 4px;font-size:13px}
+ #side h2{display:none}
+ #mini{width:120px;height:162px}
+ #tourCard{bottom:10px}
+ body.m-tour #mini{display:none}
+ .lbl span{display:none}
+ #infoBtn{top:auto;bottom:84px}
+ body.m-walk #infoBtn,body.m-tour #infoBtn{display:none}
+ #info{top:var(--hdr,76px);max-height:calc(100% - var(--hdr,76px) - 150px)}
+ #here b{font-size:17px}
+ select{margin-top:6px}
+ .chips{flex-wrap:nowrap;overflow-x:auto;margin-top:6px}
+ .cta{left:12px;transform:none;bottom:84px;font-size:16px;padding:0 20px}
+ .hint{display:none}
+}
+@media (max-width:520px){.brand p{display:none}.seg button{padding:0 11px}.chip{padding:0 12px}}
+@media (prefers-reduced-motion:reduce){#fade{transition:none}}
+</style>
+</head>
+<body class="m-orbit">
+<div id="view"></div>
+<div id="labels"></div>
+
+<header id="top">
+  <div class="brand panel">
+    <h1>Patel Manzil</h1>
+    <p>30 × 40 ft plot · Ground + 1 · four 2 BHK portions</p>
+  </div>
+  <div class="bar">
+    <nav class="seg panel" id="modes" aria-label="View mode">
+      <button id="mOrbit" data-m="orbit" class="on">Overview</button>
+      <button id="mWalk" data-m="walk">Walk inside</button>
+      <button id="mTour" data-m="tour">Guided tour</button>
+    </nav>
+    <button id="night" class="chip" aria-pressed="false">Night</button>
+  </div>
+</header>
+
+<aside id="side" class="panel">
+  <div id="pOrbit">
+    <h2>Show</h2>
+    <div class="floors" id="floors">
+      <button id="fAll" data-f="all" class="on">Whole house</button>
+      <button id="f0" data-f="0">Ground floor</button>
+      <button id="f1" data-f="1">First floor</button>
+      <button id="f2" data-f="2">Terrace</button>
+    </div>
+    <p class="hint">Drag to orbit · right-drag or two fingers to pan · scroll or pinch to zoom</p>
+  </div>
+  <div id="pWalk" hidden>
+    <div id="here"><b>Main gate</b><span>Front of the house</span></div>
+    <div class="chips" id="chips"></div>
+    <label for="jump" class="hint" style="display:block;margin-top:8px">Go to a room</label>
+    <select id="jump"></select>
+    <p class="hint">Click the floor to walk there · drag to look · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows to move · <kbd>Shift</kbd> to run · click the map to jump</p>
+  </div>
+</aside>
+
+<button id="infoBtn" class="chip" aria-expanded="false">About the plan</button>
+<section id="info" class="panel" hidden>
+  <h3>Plan summary</h3>
+  <dl>
+    <dt>Plot</dt><dd>30 ft × 40 ft (1,200 sq ft), road on the 30 ft side</dd>
+    <dt>Floors</dt><dd>Ground + first, with roof terrace</dd>
+    <dt>Portions</dt><dd>4, two per floor, mirror images</dd>
+    <dt>Each portion</dt><dd>2 BHK: master bedroom with attached bath, bedroom, common bath, living/dining, kitchen</dd>
+    <dt>Floor height</dt><dd>10 ft clear, 10 ft 6 in floor to floor</dd>
+  </dl>
+  <h4>Room sizes in this model (each portion)</h4>
+  <dl id="sizes"></dl>
+  <h4>What changed from the drawing</h4>
+  <ul>
+    <li>Entrance: the ground-floor portions now open straight off a central entrance lobby behind the main door, so no one climbs stairs to reach them.</li>
+    <li>Stairs: the drawing's straight stair is too short to climb a full floor, so it is now a dog-legged stair (two 3 ft flights and a mid landing) behind the lobby. It carries on to a stair cabin on the terrace.</li>
+    <li>Sizes: the labelled room sizes add up to more than the 40 ft depth, so rooms are scaled to fit the plot. The list above gives the sizes as modelled.</li>
+    <li>The drawing's "Second floor" is the first floor (G + 1).</li>
+  </ul>
+</section>
+
+<section id="tourCard" class="panel" hidden>
+  <div class="row"><h2 id="tName">Street view</h2><span id="tStep">1 / 17</span></div>
+  <p id="tText"></p>
+  <div class="ctrl">
+    <button id="tPrev" aria-label="Previous stop">‹</button>
+    <button id="tPlay" class="pri">Pause</button>
+    <button id="tNext" aria-label="Next stop">›</button>
+    <div class="prog"><i id="tBar"></i></div>
+    <button id="tWalk">Walk from here</button>
+  </div>
+</section>
+
+<button id="goIn" class="cta">Go inside the house</button>
+<div id="toast" class="panel" hidden></div>
+<canvas id="mini" class="panel" hidden></canvas>
+<div id="joy"><i id="knob"></i></div>
+<div id="fade"></div>
+
+<div id="load"><div><h2>Patel Manzil</h2><p id="loadMsg">Loading the 3D engine…</p></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/core.js"></script>
+<script src="js/furnish.js"></script>
+<script src="js/house.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
